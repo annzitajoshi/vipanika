@@ -1,0 +1,43 @@
+sku,name,category,unit,cost_price,selling_price,reorder_level,lead_time_days,expiry_tracked,brand,barcode,safety_stock,shelf_life_days
+GRN-001,Palakkadan Matta Rice 5kg,Grains & Staples,bag,245.00,310.00,12,3,false,Demo Local,890000001001,5,
+GRN-002,Ponni Boiled Rice 5kg,Grains & Staples,bag,230.00,290.00,10,3,false,Malabar Choice,890000001002,4,
+GRN-003,Basmati Rice Classic 1kg,Grains & Staples,pack,110.00,148.00,10,3,false,Malabar Choice,890000001003,4,
+GRN-004,Whole Wheat Atta 5kg,Grains & Staples,bag,205.00,255.00,10,3,false,Malabar Choice,890000001004,4,
+GRN-005,Puttu Podi 1kg,Grains & Staples,pack,48.00,68.00,12,3,false,Demo Local,890000001005,4,
+GRN-006,Toor Dal 1kg,Grains & Staples,pack,128.00,165.00,8,3,false,Demo Local,890000001006,3,
+GRN-007,Crystal Sugar 1kg,Grains & Staples,pack,40.00,49.00,15,3,false,Demo Local,890000001007,5,
+GRN-008,Organic Millet Mix 500g,Grains & Staples,pack,95.00,140.00,4,5,false,Malabar Choice,890000001008,2,
+OIL-001,Pure Coconut Oil 1L,Oils & Condiments,bottle,172.00,218.00,10,4,true,Demo Local,890000001009,4,180
+OIL-002,Sunflower Cooking Oil 1L,Oils & Condiments,pouch,118.00,148.00,12,4,true,Malabar Choice,890000001010,4,180
+OIL-003,Gingelly Sesame Oil 500ml,Oils & Condiments,bottle,135.00,178.00,6,4,true,Malabar Choice,890000001011,2,240
+OIL-004,Kashmiri Chilli Powder 200g,Oils & Condiments,pack,88.00,122.00,8,4,true,Demo Local,890000001012,3,270
+OIL-005,Turmeric Powder 200g,Oils & Condiments,pack,42.00,62.00,8,4,true,Malabar Choice,890000001013,3,300
+OIL-006,Malabar Black Pepper 100g,Oils & Condiments,pack,74.00,110.00,5,4,true,Malabar Choice,890000001014,2,365
+OIL-007,Tamarind Paste 250g,Oils & Condiments,jar,58.00,88.00,5,4,true,Demo Local,890000001015,2,180
+DRY-001,Fresh Toned Milk 500ml,Dairy & Bakery,pouch,24.00,28.00,20,1,true,Demo Local,890000001016,8,3
+DRY-002,Set Curd Cup 400g,Dairy & Bakery,cup,32.00,40.00,12,1,true,Malabar Choice,890000001017,5,6
+DRY-003,Salted Butter 100g,Dairy & Bakery,pack,46.00,58.00,8,1,true,Demo Local,890000001018,3,45
+DRY-004,Fresh Paneer 200g,Dairy & Bakery,pack,72.00,95.00,6,1,true,Demo Local,890000001019,3,10
+DRY-005,Whole Wheat Bread 400g,Dairy & Bakery,loaf,34.00,45.00,10,1,true,Malabar Choice,890000001020,4,4
+DRY-006,Rusk Toast Family Pack,Dairy & Bakery,pack,45.00,65.00,6,2,true,Demo Local,890000001021,2,60
+BEV-001,Wayanad Dust Tea 250g,Beverages,pack,88.00,125.00,10,3,true,Demo Local,890000001022,4,240
+BEV-002,Filter Coffee Powder 200g,Beverages,pack,98.00,138.00,8,3,true,Malabar Choice,890000001023,3,180
+BEV-003,Malt Health Drink 500g,Beverages,jar,215.00,268.00,6,3,true,Malabar Choice,890000001024,2,270
+BEV-004,Tender Coconut Water 200ml,Beverages,tetra,22.00,35.00,12,3,true,Demo Local,890000001025,4,90
+BEV-005,Fresh Lime Soda Bottle 750ml,Beverages,bottle,28.00,42.00,10,3,true,Malabar Choice,890000001026,3,120
+BEV-006,Premium Green Tea 25 Bags,Beverages,box,125.00,185.00,4,3,true,Malabar Choice,890000001027,2,300
+SNK-001,Nendran Banana Chips 250g,Snacks & Sweets,pack,78.00,120.00,10,2,true,Malabar Choice,890000001028,4,45
+SNK-002,Mixture Spicy Namkeen 200g,Snacks & Sweets,pack,42.00,62.00,8,2,true,Demo Local,890000001029,3,60
+SNK-003,Cream Biscuits 120g,Snacks & Sweets,pack,18.00,25.00,15,2,true,Demo Local,890000001030,5,120
+SNK-004,Palada Payasam Mix 300g,Snacks & Sweets,pack,68.00,105.00,8,2,true,Demo Local,890000001031,3,180
+SNK-005,Cashew Nut Roasted 200g,Snacks & Sweets,pack,185.00,260.00,5,2,true,Demo Local,890000001032,2,150
+SNK-006,Sugar-Free Date Bites 250g,Snacks & Sweets,box,145.00,210.00,4,2,true,Demo Local,890000001033,2,120
+PRC-001,Ayurvedic Herbal Soap 100g,Personal Care,bar,28.00,42.00,12,5,false,Demo Local,890000001034,4,
+PRC-002,Coconut Hair Oil 200ml,Personal Care,bottle,66.00,92.00,8,5,false,Malabar Choice,890000001035,3,
+PRC-003,Herbal Toothpaste 150g,Personal Care,tube,54.00,76.00,10,5,false,Demo Local,890000001036,3,
+PRC-004,Anti-Dandruff Shampoo 180ml,Personal Care,bottle,118.00,162.00,6,5,false,Demo Local,890000001037,2,
+PRC-005,Sandalwood Talc 300g,Personal Care,tin,96.00,142.00,4,5,false,Demo Local,890000001038,2,
+HSH-001,Laundry Detergent Powder 1kg,Household Essentials,pack,72.00,98.00,10,5,false,Demo Local,890000001039,4,
+HSH-002,Dishwash Liquid Lemon 500ml,Household Essentials,bottle,76.00,108.00,8,5,false,Demo Local,890000001040,3,
+HSH-003,Floor Cleaner Pine 1L,Household Essentials,bottle,82.00,120.00,6,5,false,Demo Local,890000001041,2,
+HSH-004,Brass Lamp Oil Refill 1L,Household Essentials,bottle,148.00,210.00,4,5,false,Malabar Choice,890000001042,2,

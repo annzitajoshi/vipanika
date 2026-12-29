@@ -1,0 +1,55 @@
+expense_id,category,amount,occurred_at,note
+EXP-0001,Rent,18000.00,2026-04-05T10:00:00+05:30,Shop monthly lease
+EXP-0002,Staff Wages,24000.00,2026-04-05T10:00:00+05:30,2 store assistants salary
+EXP-0003,Electricity,3712.12,2026-04-05T10:00:00+05:30,Refrigeration & lighting bill
+EXP-0004,Internet & POS,1200.00,2026-04-05T10:00:00+05:30,Broadband & billing software
+EXP-0005,Delivery & Fuel,2231.62,2026-04-05T10:00:00+05:30,Local supply pickup
+EXP-0006,Packaging,1124.58,2026-04-05T10:00:00+05:30,Carry bags & paper wraps
+EXP-0007,Rent,18000.00,2026-05-05T10:00:00+05:30,Shop monthly lease
+EXP-0008,Staff Wages,24000.00,2026-05-05T10:00:00+05:30,2 store assistants salary
+EXP-0009,Electricity,4255.85,2026-05-05T10:00:00+05:30,Refrigeration & lighting bill
+EXP-0010,Internet & POS,1200.00,2026-05-05T10:00:00+05:30,Broadband & billing software
+EXP-0011,Delivery & Fuel,2072.52,2026-05-05T10:00:00+05:30,Local supply pickup
+EXP-0012,Packaging,1224.47,2026-05-05T10:00:00+05:30,Carry bags & paper wraps
+EXP-0013,Rent,18000.00,2026-06-05T10:00:00+05:30,Shop monthly lease
+EXP-0014,Staff Wages,24000.00,2026-06-05T10:00:00+05:30,2 store assistants salary
+EXP-0015,Electricity,4090.22,2026-06-05T10:00:00+05:30,Refrigeration & lighting bill
+EXP-0016,Internet & POS,1200.00,2026-06-05T10:00:00+05:30,Broadband & billing software
+EXP-0017,Delivery & Fuel,1910.10,2026-06-05T10:00:00+05:30,Local supply pickup
+EXP-0018,Packaging,1067.99,2026-06-05T10:00:00+05:30,Carry bags & paper wraps
+EXP-0019,Rent,18000.00,2026-07-05T10:00:00+05:30,Shop monthly lease
+EXP-0020,Staff Wages,24000.00,2026-07-05T10:00:00+05:30,2 store assistants salary
+EXP-0021,Electricity,3768.75,2026-07-05T10:00:00+05:30,Refrigeration & lighting bill
+EXP-0022,Internet & POS,1200.00,2026-07-05T10:00:00+05:30,Broadband & billing software
+EXP-0023,Delivery & Fuel,1506.92,2026-07-05T10:00:00+05:30,Local supply pickup
+EXP-0024,Packaging,1054.10,2026-07-05T10:00:00+05:30,Carry bags & paper wraps
+EXP-0025,Rent,18000.00,2026-08-05T10:00:00+05:30,Shop monthly lease
+EXP-0026,Staff Wages,24000.00,2026-08-05T10:00:00+05:30,2 store assistants salary
+EXP-0027,Electricity,4103.88,2026-08-05T10:00:00+05:30,Refrigeration & lighting bill
+EXP-0028,Internet & POS,1200.00,2026-08-05T10:00:00+05:30,Broadband & billing software
+EXP-0029,Delivery & Fuel,2492.81,2026-08-05T10:00:00+05:30,Local supply pickup
+EXP-0030,Packaging,947.78,2026-08-05T10:00:00+05:30,Carry bags & paper wraps
+EXP-0031,Rent,18000.00,2026-09-05T10:00:00+05:30,Shop monthly lease
+EXP-0032,Staff Wages,24000.00,2026-09-05T10:00:00+05:30,2 store assistants salary
+EXP-0033,Electricity,3435.37,2026-09-05T10:00:00+05:30,Refrigeration & lighting bill
+EXP-0034,Internet & POS,1200.00,2026-09-05T10:00:00+05:30,Broadband & billing software
+EXP-0035,Delivery & Fuel,2430.72,2026-09-05T10:00:00+05:30,Local supply pickup
+EXP-0036,Packaging,1013.36,2026-09-05T10:00:00+05:30,Carry bags & paper wraps
+EXP-0037,Rent,18000.00,2026-10-05T10:00:00+05:30,Shop monthly lease
+EXP-0038,Staff Wages,24000.00,2026-10-05T10:00:00+05:30,2 store assistants salary
+EXP-0039,Electricity,3239.98,2026-10-05T10:00:00+05:30,Refrigeration & lighting bill
+EXP-0040,Internet & POS,1200.00,2026-10-05T10:00:00+05:30,Broadband & billing software
+EXP-0041,Delivery & Fuel,2348.99,2026-10-05T10:00:00+05:30,Local supply pickup
+EXP-0042,Packaging,1128.80,2026-10-05T10:00:00+05:30,Carry bags & paper wraps
+EXP-0043,Rent,18000.00,2026-11-05T10:00:00+05:30,Shop monthly lease
+EXP-0044,Staff Wages,24000.00,2026-11-05T10:00:00+05:30,2 store assistants salary
+EXP-0045,Electricity,3389.06,2026-11-05T10:00:00+05:30,Refrigeration & lighting bill
+EXP-0046,Internet & POS,1200.00,2026-11-05T10:00:00+05:30,Broadband & billing software
+EXP-0047,Delivery & Fuel,2325.15,2026-11-05T10:00:00+05:30,Local supply pickup
+EXP-0048,Packaging,922.67,2026-11-05T10:00:00+05:30,Carry bags & paper wraps
+EXP-0049,Rent,18000.00,2026-12-05T10:00:00+05:30,Shop monthly lease
+EXP-0050,Staff Wages,24000.00,2026-12-05T10:00:00+05:30,2 store assistants salary
+EXP-0051,Electricity,4114.79,2026-12-05T10:00:00+05:30,Refrigeration & lighting bill
+EXP-0052,Internet & POS,1200.00,2026-12-05T10:00:00+05:30,Broadband & billing software
+EXP-0053,Delivery & Fuel,2308.94,2026-12-05T10:00:00+05:30,Local supply pickup
+EXP-0054,Packaging,1230.94,2026-12-05T10:00:00+05:30,Carry bags & paper wraps

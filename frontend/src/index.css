@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #f4efe6;
+    color: #2c1e16;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'wght' 300, 'GRAD' 0, 'opsz' 20;
+}
+
+/* Range slider styling matching Stitch Vipanika What-if Simulator */
+input[type='range'].vipanika-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e5ddd0;
+  outline: none;
+}
+
+input[type='range'].vipanika-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #3b261d;
+  border: 2px solid #fffdf9;
+  box-shadow: 0 1px 3px rgba(59, 38, 29, 0.25);
+  cursor: pointer;
+}
+
+input[type='range'].vipanika-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #3b261d;
+  border: 2px solid #fffdf9;
+  box-shadow: 0 1px 3px rgba(59, 38, 29, 0.25);
+  cursor: pointer;
+}

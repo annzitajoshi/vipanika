@@ -1,0 +1,7 @@
+supplier_code,name,phone,email,lead_time_days,payment_terms
+SUP-01,Kochi Grain Wholesalers,+91-0000000101,orders@kochigrain.example,3,Net 15
+SUP-02,Malabar Oil & Spice Co,+91-0000000102,supply@malabaroil.example,4,Net 15
+SUP-03,Ernakulam Fresh Dairy,+91-0000000103,dispatch@ekmdairy.example,1,COD
+SUP-04,Waynad Tea & Bev Distributors,+91-0000000104,sales@waynadbev.example,3,Net 10
+SUP-05,Backwater Bakery & Snacks,+91-0000000105,hello@backwatersnacks.example,2,Net 7
+SUP-06,Travancore Care & Home,+91-0000000106,trade@travcare.example,5,Net 30

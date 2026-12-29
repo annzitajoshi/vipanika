@@ -1,0 +1,19 @@
+adjustment_id,sku,quantity_delta,reason,occurred_at,movement_type,unit_cost
+ADJ-0001,DRY-005,-1,Damaged loaf expired shelf check,2026-04-11T19:00:00+05:30,damage,34.00
+ADJ-0002,DRY-005,-1,Damaged loaf expired shelf check,2026-04-25T19:00:00+05:30,damage,34.00
+ADJ-0003,DRY-005,-1,Damaged loaf expired shelf check,2026-05-11T19:00:00+05:30,damage,34.00
+ADJ-0004,DRY-005,-1,Damaged loaf expired shelf check,2026-05-25T19:00:00+05:30,damage,34.00
+ADJ-0005,DRY-005,-1,Damaged loaf expired shelf check,2026-06-11T19:00:00+05:30,damage,34.00
+ADJ-0006,DRY-005,-1,Damaged loaf expired shelf check,2026-06-25T19:00:00+05:30,damage,34.00
+ADJ-0007,DRY-005,-1,Damaged loaf expired shelf check,2026-07-11T19:00:00+05:30,damage,34.00
+ADJ-0008,DRY-005,-1,Damaged loaf expired shelf check,2026-07-25T19:00:00+05:30,damage,34.00
+ADJ-0009,DRY-005,-1,Damaged loaf expired shelf check,2026-08-11T19:00:00+05:30,damage,34.00
+ADJ-0010,DRY-005,-1,Damaged loaf expired shelf check,2026-08-25T19:00:00+05:30,damage,34.00
+ADJ-0011,DRY-005,-1,Damaged loaf expired shelf check,2026-09-11T19:00:00+05:30,damage,34.00
+ADJ-0012,DRY-005,-1,Damaged loaf expired shelf check,2026-09-25T19:00:00+05:30,damage,34.00
+ADJ-0013,DRY-005,-1,Damaged loaf expired shelf check,2026-10-11T19:00:00+05:30,damage,34.00
+ADJ-0014,DRY-005,-1,Damaged loaf expired shelf check,2026-10-25T19:00:00+05:30,damage,34.00
+ADJ-0015,DRY-005,-1,Damaged loaf expired shelf check,2026-11-11T19:00:00+05:30,damage,34.00
+ADJ-0016,DRY-005,-1,Damaged loaf expired shelf check,2026-11-25T19:00:00+05:30,damage,34.00
+ADJ-0017,DRY-005,-1,Damaged loaf expired shelf check,2026-12-11T19:00:00+05:30,damage,34.00
+ADJ-0018,DRY-005,-1,Damaged loaf expired shelf check,2026-12-25T19:00:00+05:30,damage,34.00
