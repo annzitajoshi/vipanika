@@ -127,7 +127,7 @@ Clone the repository:
 
 ```bash
 git clone https://github.com/annzitajoshi/vipanika
-cd [PROJECT_FOLDER]
+cd vipanika
 ```
 
 Install frontend dependencies:
