@@ -117,9 +117,9 @@ Its modular architecture makes it adaptable to different types of small business
 ### Prerequisites
 
 - Node.js and npm
-- Python 3.x
+- Python 
 - Git
-- PostgreSQL (if using the database-backed version)
+- PostgreSQL 
 
 ### Installation
 
