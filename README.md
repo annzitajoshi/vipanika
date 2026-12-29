@@ -50,9 +50,9 @@ Its What-if Simulator allows business owners to test different business decision
 
 ## Technical Details
 
-- **Languages:** JavaScript / TypeScript, Python [confirm actual implementation]
-- **Frameworks and Libraries:** React, Vite, Tailwind CSS, Recharts [confirm actual implementation]
-- **Database and Tools:** PostgreSQL, FastAPI, Git, GitHub, Google Stitch and Google Antigravity [confirm actual implementation]
+- **Languages:** JavaScript / TypeScript, Python 
+- **Frameworks and Libraries:** React, Vite, Tailwind CSS, Recharts 
+- **Database and Tools:** PostgreSQL, FastAPI, Git, GitHub, Google Stitch and Google Antigravity 
 
 ### System Architecture
 
