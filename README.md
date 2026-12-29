@@ -191,10 +191,6 @@ An overview of business performance featuring revenue, gross profit, sales trend
 
 Allows business owners to experiment with different business scenarios and understand their potential impact on profitability, inventory and cash requirements.
 
-## Project Demo
-
-[Add project demonstration video or hosted application link]
-
 ## Team Contributions
 
 - **[Annzita Joshi]:** [Frontend design and development]
