@@ -193,8 +193,8 @@ Allows business owners to experiment with different business scenarios and under
 
 ## Team Contributions
 
-- **[Annzita Joshi]:** [Frontend design and development]
-- **[Nandana Pradeesh]:** [Backend development and database management]
-- **[Neeraja Rajesh]:** [Data analytics, forecasting and AI integration]
-- **[Muhammed Sameem V N]:** [Testing, documentation and presentation]
+- ** Annzita Joshi :** Frontend design and development
+- ** Nandana Pradeesh :** Backend development and database management
+- ** Neeraja Rajesh :** Data analytics, forecasting and AI integration
+- ** Muhammed Sameem V N :** Testing, documentation and presentation
 
