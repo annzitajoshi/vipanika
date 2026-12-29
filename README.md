@@ -179,7 +179,7 @@ http://localhost:5173
 
 ### Dashboard
 
-[Dashboard Screenshot] <img width="1523" height="712" alt="Screenshot 2026-12-29 135309" src="https://github.com/user-attachments/assets/d6373934-6307-4402-818b-19a297c2ba6d" />
+[Dashboard Screenshot] <img width="1530" height="727" alt="Screenshot 2026-12-29 135247" src="https://github.com/user-attachments/assets/db23ebe5-8fc1-41f6-92fc-d188b56e5616" />
 
 
 An overview of business performance featuring revenue, gross profit, sales trends, inventory alerts and AI-powered business insights.
