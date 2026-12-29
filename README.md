@@ -179,13 +179,15 @@ http://localhost:5173
 
 ### Dashboard
 
-[Dashboard Screenshot](screenshots/dashboard.png)
+[Dashboard Screenshot] <img width="1523" height="712" alt="Screenshot 2026-12-29 135309" src="https://github.com/user-attachments/assets/d6373934-6307-4402-818b-19a297c2ba6d" />
+
 
 An overview of business performance featuring revenue, gross profit, sales trends, inventory alerts and AI-powered business insights.
 
 ### Key Feature – What-if Simulator
 
-[What-if Simulator Screenshot](screenshots/feature.png)
+[What-if Simulator Screenshot]<img width="1523" height="712" alt="Screenshot 2026-12-29 135309" src="https://github.com/user-attachments/assets/fd32f975-d8d2-4e85-82ed-7bcebd24ea0e" />
+
 
 Allows business owners to experiment with different business scenarios and understand their potential impact on profitability, inventory and cash requirements.
 
