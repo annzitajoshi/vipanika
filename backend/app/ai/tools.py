@@ -16,6 +16,7 @@ from app.services.analytics import get_analytics_overview, get_product_analytics
 from app.services.credit import get_credit_ageing
 from app.services.forecasting import run_demand_forecast
 from app.services.inventory import get_inventory_summary
+from app.services.market_basket import get_market_basket_insights
 from app.services.simulation import run_scenario
 
 
@@ -67,10 +68,23 @@ class RunScenarioToolArgs(StrictToolArgs):
         "festival_demand",
         "clear_dead_stock",
         "cost_increase",
+        "product_bundle",
     ]
     product_id: Optional[str] = None
     event_id: Optional[str] = None
     inputs: dict[str, Any] = Field(default_factory=dict)
+
+
+class GetMarketBasketInsightsArgs(StrictToolArgs):
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    product_id: Optional[str] = None
+    category_id: Optional[str] = None
+    event_id: Optional[str] = None
+    min_support: float = Field(default=0.015, ge=0.001, le=1.0)
+    min_confidence: float = Field(default=0.20, ge=0.01, le=1.0)
+    min_lift: float = Field(default=1.05, ge=0.1, le=50.0)
+    limit: int = Field(default=10, ge=1, le=25)
 
 
 class GetRecommendationsArgs(StrictToolArgs):
@@ -289,6 +303,52 @@ def _tool_get_market_context(db: Session, business_id: str, args: GetMarketConte
     }
 
 
+def _tool_get_market_basket_insights(db: Session, business_id: str, args: GetMarketBasketInsightsArgs) -> dict[str, Any]:
+    s_date = args.start_date
+    e_date = args.end_date
+    event_name: Optional[str] = None
+    pattern_source = "general_pattern"
+    if args.event_id:
+        ev = db.scalars(
+            select(BusinessEvent).where(BusinessEvent.business_id == business_id, BusinessEvent.id == args.event_id)
+        ).first()
+        if ev is not None:
+            event_name = ev.name
+            s_date = s_date or ev.start_date
+            e_date = e_date or ev.end_date
+            pattern_source = "festival_specific"
+
+    res = get_market_basket_insights(
+        db,
+        business_id,
+        start_date=s_date,
+        end_date=e_date,
+        min_support=args.min_support,
+        min_confidence=args.min_confidence,
+        min_lift=args.min_lift,
+        product_id=args.product_id,
+        category_id=args.category_id,
+        limit=args.limit,
+    )
+    if args.event_id and res["data_status"] != "ok":
+        pattern_source = "general_pattern_fallback"
+        res = get_market_basket_insights(
+            db,
+            business_id,
+            min_support=args.min_support,
+            min_confidence=args.min_confidence,
+            min_lift=args.min_lift,
+            product_id=args.product_id,
+            category_id=args.category_id,
+            limit=args.limit,
+        )
+    return {
+        **res,
+        "event_name": event_name,
+        "pattern_source": pattern_source,
+    }
+
+
 TOOL_REGISTRY: dict[str, tuple[Type[StrictToolArgs], Callable[[Session, str, Any], dict[str, Any]]]] = {
     "get_sales_summary": (GetSalesSummaryArgs, _tool_get_sales_summary),
     "get_product_performance": (GetProductPerformanceArgs, _tool_get_product_performance),
@@ -299,6 +359,7 @@ TOOL_REGISTRY: dict[str, tuple[Type[StrictToolArgs], Callable[[Session, str, Any
     "run_scenario": (RunScenarioToolArgs, _tool_run_scenario),
     "get_recommendations": (GetRecommendationsArgs, _tool_get_recommendations),
     "get_market_context": (GetMarketContextArgs, _tool_get_market_context),
+    "get_market_basket_insights": (GetMarketBasketInsightsArgs, _tool_get_market_basket_insights),
 }
 
 

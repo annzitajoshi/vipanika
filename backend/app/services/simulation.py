@@ -315,6 +315,110 @@ def simulate_cost_increase(
     }
 
 
+def simulate_product_bundle(
+    *,
+    items: list[dict[str, Any]],
+    bundle_discount_pct: Decimal,
+    expected_additional_bundles: Decimal,
+    duration_days: int = 30,
+) -> dict[str, Any]:
+    """Pure-function Product Bundle Simulation (never mutates live inventory/prices/sales)."""
+    if len(items) < 2:
+        raise ValidationAppError("Product Bundle simulation requires at least 2 products.")
+    days = Decimal(max(1, duration_days))
+    disc_frac = bundle_discount_pct / Decimal("100")
+
+    bundle_list_price = sum((to_money(it["unit_price"]) for it in items), ZERO)
+    bundle_unit_cost = sum((to_money(it["unit_cost"]) for it in items), ZERO)
+    bundle_price = to_money(bundle_list_price * (Decimal("1") - disc_frac))
+    bundle_margin_per_unit = to_money(bundle_price - bundle_unit_cost)
+    discount_per_bundle = to_money(bundle_list_price - bundle_price)
+
+    base_orders = ZERO
+    base_units_total = ZERO
+    base_rev = ZERO
+    base_gp = ZERO
+    item_stock_checks: list[dict[str, Any]] = []
+    max_additional_stock_needed = Decimal("0")
+    bottleneck_products: list[str] = []
+
+    for it in items:
+        vel = to_decimal(it.get("daily_velocity", "1"))
+        u_base = (vel * days).quantize(Decimal("0.01"))
+        u_price = to_money(it["unit_price"])
+        u_cost = to_money(it["unit_cost"])
+        on_hand = to_decimal(it.get("on_hand_qty", "0"))
+
+        base_units_total += u_base
+        base_orders += u_base
+        base_rev = to_money(base_rev + (u_base * u_price))
+        base_gp = to_money(base_gp + (u_base * (u_price - u_cost)))
+
+        needed_total = (u_base + expected_additional_bundles).quantize(Decimal("0.01"))
+        shortfall = max(Decimal("0"), needed_total - max(on_hand, Decimal("0"))).quantize(Decimal("0.01"))
+        max_additional_stock_needed += shortfall
+        if shortfall > 0:
+            bottleneck_products.append(str(it["name"]))
+        item_stock_checks.append(
+            {
+                "product_id": it["product_id"],
+                "name": it["name"],
+                "sku": it.get("sku", ""),
+                "on_hand_qty": f"{on_hand:.2f}",
+                "projected_needed_qty": f"{needed_total:.2f}",
+                "additional_stock_required": f"{shortfall:.2f}",
+                "stockout_risk": shortfall > 0,
+            }
+        )
+
+    n_items = Decimal(len(items))
+    # Baseline revenue/GP + incremental bundle revenue/GP
+    add_bundles = max(Decimal("0"), expected_additional_bundles)
+    scen_orders = (base_orders + add_bundles).quantize(Decimal("0.01"))
+    scen_bundle_units = (add_bundles * n_items).quantize(Decimal("0.01"))
+    scen_rev = to_money(base_rev + (add_bundles * bundle_price))
+    scen_gp = to_money(base_gp + (add_bundles * bundle_margin_per_unit))
+    base_gm = to_pct(base_gp, base_rev) or ZERO
+    scen_gm = to_pct(scen_gp, scen_rev) or ZERO
+    total_discount_impact = to_money(add_bundles * discount_per_bundle)
+
+    # Conservative (0.6x) and Best-case (1.4x) sensitivity estimates
+    cons_bundles = (add_bundles * Decimal("0.6")).quantize(Decimal("0.01"))
+    best_bundles = (add_bundles * Decimal("1.4")).quantize(Decimal("0.01"))
+
+    return {
+        "metrics": {
+            "expected_orders": _delta(base_orders, scen_orders),
+            "expected_bundle_units": _delta(ZERO, scen_bundle_units),
+            "projected_revenue": _delta(base_rev, scen_rev),
+            "estimated_gross_profit": _delta(base_gp, scen_gp),
+            "gross_margin_pct": _delta(base_gm, scen_gm),
+            "discount_impact": _delta(ZERO, total_discount_impact),
+            "additional_stock_required": _delta(ZERO, max_additional_stock_needed),
+        },
+        "bundle_pricing": {
+            "combined_list_price": f"{bundle_list_price:.2f}",
+            "bundle_offer_price": f"{bundle_price:.2f}",
+            "combined_unit_cost": f"{bundle_unit_cost:.2f}",
+            "margin_per_bundle": f"{bundle_margin_per_unit:.2f}",
+        },
+        "stock_checks": item_stock_checks,
+        "stockout_risk": len(bottleneck_products) > 0,
+        "bottleneck_products": bottleneck_products,
+        "sensitivity_band": {
+            "conservative_gross_profit": f"{to_money(base_gp + (cons_bundles * bundle_margin_per_unit)):.2f}",
+            "base_gross_profit": f"{scen_gp:.2f}",
+            "best_case_gross_profit": f"{to_money(base_gp + (best_bundles * bundle_margin_per_unit)):.2f}",
+        },
+        "assumptions": {
+            "bundle_discount_pct": f"{bundle_discount_pct:.2f}%",
+            "expected_additional_bundles": f"{add_bundles:.0f}",
+            "duration_days": duration_days,
+            "products_count": len(items),
+        },
+    }
+
+
 def run_scenario(
     db: Session,
     *,
@@ -418,6 +522,41 @@ def run_scenario(
             unit_cost=unit_cost,
             unit_price=unit_price,
             supplier_cost_change_pct=num("supplier_cost_change_pct", Decimal("10")),
+        )
+    elif scenario_type == "product_bundle":
+        raw_pids = inputs.get("product_ids") or ([product_id] if product_id else [])
+        if not isinstance(raw_pids, list) or len(raw_pids) < 2:
+            raise ValidationAppError("Product Bundle simulation requires at least 2 product_ids.")
+        prods = db.scalars(
+            select(Product).where(Product.business_id == business_id, Product.id.in_(raw_pids))
+        ).all()
+        prod_map = {p.id: p for p in prods}
+        if len(prod_map) < 2:
+            raise NotFoundError("Selected bundle products were not found for this business.")
+        inv = get_inventory_summary(db, business_id)
+        inv_map = {row["product_id"]: row for row in inv["products"]}
+        bundle_items = []
+        for pid in raw_pids:
+            p = prod_map.get(pid)
+            if not p:
+                continue
+            inv_row = inv_map.get(pid, {})
+            bundle_items.append(
+                {
+                    "product_id": p.id,
+                    "sku": p.sku,
+                    "name": p.name,
+                    "unit_price": to_money(p.selling_price),
+                    "unit_cost": to_money(p.cost_price),
+                    "on_hand_qty": inv_row.get("on_hand_qty", "0"),
+                    "daily_velocity": inv_row.get("sales_velocity_per_day", "1"),
+                }
+            )
+        result = simulate_product_bundle(
+            items=bundle_items,
+            bundle_discount_pct=num("bundle_discount_pct", Decimal("10")),
+            expected_additional_bundles=num("expected_additional_bundles", Decimal("25")),
+            duration_days=int(num("duration_days", Decimal("30"))),
         )
     else:
         raise ValidationAppError(f"Unsupported scenario_type '{scenario_type}'.")

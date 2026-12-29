@@ -156,6 +156,7 @@ EVENTS = [
     ("EV-007", "Onam Oils & Spices", "2026-08-22", "2026-08-28", "Oils & Condiments", "0.60", "festival", "Kerala", "Cooking oil and spices peak."),
     ("EV-008", "Christmas & Year-End", "2026-12-20", "2026-12-26", "Dairy & Bakery", "0.60", "festival", "Kerala", "Baking butter, bread, and curd peak."),
     ("EV-009", "Christmas Beverages", "2026-12-20", "2026-12-26", "Beverages", "0.50", "festival", "Kerala", "Guests & celebration drink demand."),
+    ("EV-013", "Eid Mubarak", "2026-05-25", "2026-05-28", "Snacks & Sweets", "0.55", "festival", "Kerala", "Festive biryani & sweet nuts demand."),
     # Upcoming events (after 2026-12-29) for Festival Planner & Recommendations
     ("EV-010", "New Year Weekend", "2026-12-30", "2027-01-03", "Snacks & Sweets", "0.45", "promotion", "Kerala", "New Year gathering snacks promotion."),
     ("EV-011", "Pongal / Makaravilakku", "2027-01-13", "2027-01-17", "Grains & Staples", "0.50", "festival", "Kerala", "Rice, sugar, and staples seasonal uplift."),
@@ -445,22 +446,63 @@ def main() -> None:
                 if qty > 0:
                     daily_qty_to_sell[sku] = qty
 
-        # Distribute daily quantities into invoices (so basket co-occurrence pairs exist!)
-        sku_pool: list[str] = []
+        # Distribute daily quantities into invoices with realistic co-purchase & festival basket affinities
+        sku_chunks: dict[str, list[int]] = defaultdict(list)
         for sku, q in daily_qty_to_sell.items():
-            # Split into chunks of 1-3 for realistic baskets
             rem = q
             while rem > 0:
-                chunk = min(rem, rng.randint(1, 3))
-                sku_pool.extend([f"{sku}:{chunk}"])
+                chunk = min(rem, rng.randint(1, 2))
+                sku_chunks[sku].append(chunk)
                 rem -= chunk
-        rng.shuffle(sku_pool)
 
-        n_invoices = min(base_orders, max(1, len(sku_pool)))
-        buckets: list[list[tuple[str, int]]] = [[] for _ in range(n_invoices)]
-        for idx, token in enumerate(sku_pool):
-            s_code, q_s = token.split(":")
-            buckets[idx % n_invoices].append((s_code, int(q_s)))
+        buckets: list[list[tuple[str, int]]] = [[] for _ in range(max(base_orders, 6))]
+        b_cursor = 0
+
+        def _place_combo(combo_skus: tuple[str, ...], prob: float) -> None:
+            nonlocal b_cursor
+            while all(sku_chunks[s] for s in combo_skus):
+                if rng.random() > prob:
+                    break
+                target_b = buckets[b_cursor % len(buckets)]
+                for s in combo_skus:
+                    target_b.append((s, sku_chunks[s].pop()))
+                b_cursor += 1
+
+        # Festival-specific combinations (higher co-purchase affinity on event dates)
+        if date(2026, 8, 22) <= current_d <= date(2026, 8, 28):  # Onam
+            _place_combo(("GRN-001", "GRN-006", "SNK-001"), 0.85)
+            _place_combo(("SNK-001", "SNK-004"), 0.85)
+        elif date(2026, 4, 12) <= current_d <= date(2026, 4, 16):  # Vishu
+            _place_combo(("GRN-001", "OIL-001", "OIL-005"), 0.85)
+        elif date(2026, 5, 25) <= current_d <= date(2026, 5, 28):  # Eid
+            _place_combo(("GRN-003", "SNK-005", "BEV-001"), 0.85)
+        elif date(2026, 12, 20) <= current_d <= date(2026, 12, 26):  # Christmas
+            _place_combo(("DRY-003", "DRY-005", "BEV-002"), 0.85)
+
+        # Strong everyday grocery associations
+        _place_combo(("BEV-001", "GRN-007"), 0.72)  # Tea + Sugar
+        _place_combo(("DRY-005", "DRY-003"), 0.70)  # Bread + Butter
+        _place_combo(("GRN-001", "GRN-006"), 0.68)  # Matta Rice + Toor Dal
+        _place_combo(("OIL-001", "OIL-004"), 0.65)  # Coconut Oil + Chilli Powder
+
+        # Moderate associations
+        _place_combo(("BEV-001", "SNK-003"), 0.45)  # Tea + Cream Biscuits
+        _place_combo(("DRY-001", "DRY-005"), 0.42)  # Milk + Bread
+        _place_combo(("OIL-001", "OIL-005"), 0.40)  # Coconut Oil + Turmeric
+
+        # Remaining chunks distributed across invoices (including solo-item runs)
+        leftover: list[tuple[str, int]] = []
+        for s, ch_list in sku_chunks.items():
+            for ch in ch_list:
+                leftover.append((s, ch))
+        rng.shuffle(leftover)
+        for s_code, q_val in leftover:
+            # Keep some solo milk/household purchases as standalone single-item invoices
+            if s_code in {"DRY-001", "HSH-001", "PRC-003"} and rng.random() < 0.35:
+                buckets.append([(s_code, q_val)])
+            else:
+                buckets[b_cursor % len(buckets)].append((s_code, q_val))
+                b_cursor += 1
 
         for inv_items in buckets:
             if not inv_items:

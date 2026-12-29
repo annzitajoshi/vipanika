@@ -121,6 +121,7 @@ class ScenarioRunRequest(BaseModel):
         "festival_demand",
         "clear_dead_stock",
         "cost_increase",
+        "product_bundle",
     ]
     product_id: Optional[str] = None
     category_id: Optional[str] = None

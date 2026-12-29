@@ -15,6 +15,7 @@ from app.models.intelligence import BusinessEvent
 from app.models.transactions import Sale
 from app.repositories.base import get_scoped_or_none
 from app.services.inventory import get_stock_map
+from app.services.market_basket import get_market_basket_insights
 
 
 def get_event_plan(
@@ -95,6 +96,99 @@ def get_event_plan(
         )
 
     product_plans.sort(key=lambda x: Decimal(x["stock_gap_units"]), reverse=True)
+
+    # Festival Basket Insights via shared Market Basket Analysis service
+    # 1. Try historical transactions inside the selected event's date window (or matching-name past event)
+    cat_id_filter: Optional[str] = None
+    if ev.target_category and ev.target_category.lower() != "all":
+        cat_id_filter = cat_map.get(ev.target_category.lower())
+
+    mba = get_market_basket_insights(
+        db,
+        business_id,
+        start_date=ev.start_date,
+        end_date=ev.end_date,
+        min_support=0.02,
+        min_confidence=0.20,
+        min_lift=1.05,
+        category_id=cat_id_filter,
+        limit=8,
+    )
+    pattern_source = "festival_specific"
+
+    # If the selected event is in the future (or had <10 tx in its window), check any historical event with a matching keyword
+    if mba["data_status"] != "ok":
+        ev_keyword = ev.name.split()[0].lower()
+        all_events = db.scalars(
+            select(BusinessEvent).where(BusinessEvent.business_id == business_id, BusinessEvent.id != ev.id)
+        ).all()
+        for prev_ev in all_events:
+            if ev_keyword in prev_ev.name.lower() and prev_ev.end_date < ev.start_date:
+                hist_mba = get_market_basket_insights(
+                    db,
+                    business_id,
+                    start_date=prev_ev.start_date,
+                    end_date=prev_ev.end_date,
+                    min_support=0.02,
+                    min_confidence=0.20,
+                    min_lift=1.05,
+                    category_id=cat_id_filter,
+                    limit=8,
+                )
+                if hist_mba["data_status"] == "ok":
+                    mba = hist_mba
+                    break
+
+    # 2. Fallback to general purchasing associations if festival-period history is insufficient
+    if mba["data_status"] != "ok":
+        pattern_source = "general_pattern"
+        mba = get_market_basket_insights(
+            db,
+            business_id,
+            min_support=0.015,
+            min_confidence=0.20,
+            min_lift=1.05,
+            category_id=cat_id_filter,
+            limit=8,
+        )
+        # If category filter returned nothing, widen to store-wide general patterns
+        if mba["data_status"] != "ok" and cat_id_filter is not None:
+            mba = get_market_basket_insights(
+                db,
+                business_id,
+                min_support=0.015,
+                min_confidence=0.20,
+                min_lift=1.05,
+                limit=8,
+            )
+
+    festival_combos = mba.get("frequent_combinations", [])
+    bundle_recs: list[dict[str, Any]] = []
+    for combo in festival_combos[:4]:
+        bottlenecks = [p["name"] for p in combo["products"] if p["stock_status"] in {"out_of_stock", "low_stock"}]
+        if bottlenecks:
+            action = (
+                f"Replenish bottleneck item(s) ({', '.join(bottlenecks)}) before promoting the "
+                f"{combo['label']} bundle."
+            )
+            rec_kind = "bottleneck_replenish"
+        else:
+            action = (
+                f"Promote {combo['label']} together ({combo['transaction_count']} supporting baskets, "
+                f"lift {combo['best_lift']}x) or test a bundle discount in the What-if Simulator."
+            )
+            rec_kind = "festival_bundle"
+        bundle_recs.append(
+            {
+                "combo_id": combo["combo_id"],
+                "label": combo["label"],
+                "recommendation_type": rec_kind,
+                "pattern_source": pattern_source,
+                "bottleneck_products": bottlenecks,
+                "suggested_action": action,
+            }
+        )
+
     return {
         "event_id": ev.id,
         "name": ev.name,
@@ -109,4 +203,17 @@ def get_event_plan(
         "total_estimated_replenishment_cost": f"{total_gap_cost:.2f}",
         "method": "historical_baseline -> event_uplift_estimate -> predicted_units -> current_stock_gap -> suggested_replenishment",
         "products": product_plans,
+        "festival_basket_insights": {
+            "data_status": mba.get("data_status"),
+            "notice": mba.get("notice"),
+            "pattern_source": pattern_source,
+            "period_analyzed": (
+                f"{mba['period_start']} to {mba['period_end']}"
+                if mba.get("period_start") and mba.get("period_end")
+                else None
+            ),
+            "total_transactions": mba.get("total_transactions", 0),
+            "combinations": festival_combos,
+            "recommendations": bundle_recs,
+        },
     }

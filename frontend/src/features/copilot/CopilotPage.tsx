@@ -20,11 +20,12 @@ interface ChatMsg {
 }
 
 const SUGGESTED_QUESTIONS = [
+  'Which products are frequently bought together?',
+  'What products should I promote together for Onam?',
+  'Suggest a profitable product combination using my sales data.',
   'Which products may run out in the next 10 days?',
-  'Why did gross margin fall this month?',
   'How much money is overdue, and which ageing bucket is largest?',
-  'Which five products generated the most gross profit this month?',
-  'Summarise the three most important actions for this week.',
+  'Why did gross margin fall this month?',
 ]
 
 export function CopilotPage() {

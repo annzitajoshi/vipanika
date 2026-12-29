@@ -49,6 +49,7 @@ from app.services.analytics import get_analytics_overview, get_product_analytics
 from app.services.credit import draft_credit_reminder, get_credit_ageing, record_credit_payment
 from app.services.festivals import get_event_plan
 from app.services.forecasting import run_demand_forecast
+from app.services.market_basket import get_market_basket_insights
 from app.services.recommendations import generate_recommendations
 from app.services.reports import export_weekly_report_csv, generate_weekly_report
 from app.services.simulation import run_scenario
@@ -86,6 +87,33 @@ def analytics_products(
         end_date=end_date,
         category_id=category_id,
         sort_by=sort_by,
+        limit=limit,
+    )
+
+
+@router.get("/analytics/market-basket")
+def analytics_market_basket(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    min_support: float = Query(default=0.015, ge=0.001, le=1.0),
+    min_confidence: float = Query(default=0.20, ge=0.01, le=1.0),
+    min_lift: float = Query(default=1.05, ge=0.1, le=50.0),
+    product_id: Optional[str] = None,
+    category_id: Optional[str] = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    auth: AuthContext = Depends(get_current_auth),
+    db: Session = Depends(get_db),
+) -> dict:
+    return get_market_basket_insights(
+        db,
+        auth.business_id,
+        start_date=start_date,
+        end_date=end_date,
+        min_support=min_support,
+        min_confidence=min_confidence,
+        min_lift=min_lift,
+        product_id=product_id,
+        category_id=category_id,
         limit=limit,
     )
 

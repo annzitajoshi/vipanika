@@ -112,8 +112,86 @@ def run_copilot_turn(
             sources.append(name)
         return res
 
-    # Intent routing covering ALL Section 16 acceptance questions + general queries
-    if any(k in q_low for k in ["overdue", "ageing", "aging", "credit", "receivable", "owe", "unpaid"]):
+    # Intent routing covering ALL Section 16 acceptance questions + Market Basket Intelligence + general queries
+    if any(
+        k in q_low
+        for k in [
+            "bought together",
+            "co-purchased",
+            "bundle",
+            "combination",
+            "basket",
+            "association",
+            "promote together",
+            "pair",
+        ]
+    ):
+        prod = _match_product(db, business_id, question)
+        ev = _match_event(db, business_id, question) if any(w in q_low for w in ["onam", "vishu", "eid", "christmas", "festival", "pongal"]) else None
+        mba_args: dict[str, Any] = {"limit": 5}
+        if prod:
+            mba_args["product_id"] = prod.id
+        if ev:
+            mba_args["event_id"] = ev.id
+        res = call("get_market_basket_insights", mba_args)
+        period_cited = (
+            f"{res['period_start']} to {res['period_end']} ({res['total_transactions']} baskets)"
+            if res.get("period_start") and res.get("period_end")
+            else f"As of {today.isoformat()}"
+        )
+        if res["data_status"] != "ok" or not res.get("frequent_combinations"):
+            answer_parts.append(
+                res.get("notice")
+                or "Not enough multi-item sales baskets were found to identify reliable product combinations yet."
+            )
+        else:
+            combos = res["frequent_combinations"][:3]
+            rules = res.get("association_rules", [])
+            top_c = combos[0]
+            combo_lines = [
+                f"{i+1}. {c['label']} ({c['transaction_count']} baskets, "
+                f"support {c['support']*100:.1f}%, confidence {c['best_confidence']*100:.0f}%, "
+                f"lift {c['best_lift']}x, est. GP {sym}{c['combined_gross_profit']})"
+                for i, c in enumerate(combos)
+            ]
+            src_note = (
+                f" during {res['event_name']} ({res['pattern_source'].replace('_', ' ')})"
+                if res.get("event_name")
+                else ""
+            )
+            answer_parts.append(
+                f"Top co-purchased combinations{src_note}: " + "; ".join(combo_lines) + "."
+            )
+            if rules:
+                r0 = rules[0]
+                answer_parts.append(
+                    f"Strongest rule: {r0['rule_label']} — when customers buy the first item, "
+                    f"{r0['confidence']*100:.0f}% also buy the paired item ({r0['lift']}x more likely than average)."
+                )
+            stock_risks = [
+                p["name"]
+                for c in combos
+                for p in c["products"]
+                if p["stock_status"] in {"out_of_stock", "low_stock"}
+            ]
+            if stock_risks:
+                uniq_risks = list(dict.fromkeys(stock_risks))
+                answer_parts.append(
+                    f"Inventory warning: {', '.join(uniq_risks)} currently has low/zero stock and may bottleneck a bundle."
+                )
+            else:
+                answer_parts.append("Current stock is sufficient across the top recommended combinations.")
+            answer_parts.append(
+                "Note: Co-purchase metrics show historical association, not guaranteed future uplift if bundled."
+            )
+            assumptions.append(
+                "Support = % of all invoices containing both items; Confidence = % of item-A buyers who also buy item B; Lift > 1 indicates positive co-purchase association."
+            )
+            defs["market_basket_lift"] = "Confidence(A → B) / Support(B). Values > 1 indicate positive co-purchase association."
+        links.extend(["/simulator", "/festivals"] if ev else ["/simulator"])
+        next_step = f"Open the What-if Simulator (Product Bundle tab) to test bundle pricing for {combos[0]['label']}." if res.get("frequent_combinations") else "Upload or record more multi-item sales baskets."
+
+    elif any(k in q_low for k in ["overdue", "ageing", "aging", "credit", "receivable", "owe", "unpaid"]):
         res = call("get_credit_ageing", {"as_of_date": today})
         period_cited = f"As of {res['as_of_date']}"
         answer_parts.append(
