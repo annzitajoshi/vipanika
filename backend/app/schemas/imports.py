@@ -18,6 +18,23 @@ class ImportTemplateInfo(BaseModel):
     dependency_order: int
 
 
+class InspectedSheetInfo(BaseModel):
+    sheet_name: str
+    row_count: int
+    headers: list[str]
+    suggested_dataset_type: str
+    suggested_mapping: dict[str, str]
+    sample_rows: list[dict[str, str]]
+
+
+class ImportInspectResponse(BaseModel):
+    filename: str
+    file_format: Literal["csv", "xlsx"]
+    file_size_bytes: int
+    sheets: list[InspectedSheetInfo]
+    warnings: list[str] = Field(default_factory=list)
+
+
 class ImportRowErrorResponse(ORMModel):
     id: str
     row_number: int
@@ -33,6 +50,10 @@ class ImportPreviewResponse(BaseModel):
     dataset_type: str
     import_mode: str
     filename: str
+    file_format: str = "csv"
+    sheet_name: Optional[str] = None
+    available_sheets: list[str] = Field(default_factory=list)
+    applied_mapping: dict[str, str] = Field(default_factory=dict)
     status: str
     detected_columns: list[str]
     missing_required_columns: list[str]
@@ -77,9 +98,11 @@ class ImportCommitResponse(BaseModel):
     batch_id: str
     dataset_type: str
     status: str
+    total_rows: int = 0
     created_count: int
     updated_count: int
     skipped_count: int
+    error_rows: int = 0
     warning_count: int
     message: str
     forecasts_marked_stale: bool

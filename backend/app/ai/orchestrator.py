@@ -39,11 +39,31 @@ def _match_product(db: Session, business_id: str, question: str) -> Optional[Pro
 
 def _match_event(db: Session, business_id: str, question: str) -> Optional[BusinessEvent]:
     q_low = question.lower()
-    events = db.scalars(select(BusinessEvent).where(BusinessEvent.business_id == business_id)).all()
+    events = db.scalars(
+        select(BusinessEvent)
+        .where(BusinessEvent.business_id == business_id)
+        .order_by(BusinessEvent.start_date.asc())
+    ).all()
+    # 1. Exact full event name match
     for ev in events:
         if ev.name.lower() in q_low:
             return ev
-    if "festival" in q_low or "onam" in q_low or "vishu" in q_low or "eid" in q_low:
+    # 2. Specific festival/event keyword match (so "Onam" matches "Onam Harvest Peak", never "Vishu Festival")
+    named_keywords = ["onam", "vishu", "eid", "christmas", "pongal", "makaravilakku", "new year", "school", "temple"]
+    for kw in named_keywords:
+        if kw in q_low:
+            for ev in events:
+                if kw in ev.name.lower():
+                    return ev
+            return None
+    # 3. Token overlap with event name (words >= 4 chars)
+    q_tokens = {w for w in re.findall(r"[a-z]+", q_low) if len(w) >= 4}
+    for ev in events:
+        ev_tokens = {w for w in re.findall(r"[a-z]+", ev.name.lower()) if len(w) >= 4}
+        if q_tokens & ev_tokens:
+            return ev
+    # 4. Generic "festival" fallback only when no specific festival was named
+    if "festival" in q_low:
         return events[0] if events else None
     return None
 

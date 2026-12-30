@@ -1826,7 +1826,7 @@
     "/api/v1/import/templates": {
       "get": {
         "tags": [
-          "CSV Data Import"
+          "Excel & CSV Data Import"
         ],
         "summary": "Get Import Templates",
         "operationId": "get_import_templates_api_v1_import_templates_get",
@@ -1851,7 +1851,7 @@
     "/api/v1/import/templates/{dataset_type}/download": {
       "get": {
         "tags": [
-          "CSV Data Import"
+          "Excel & CSV Data Import"
         ],
         "summary": "Download Import Template",
         "operationId": "download_import_template_api_v1_import_templates__dataset_type__download_get",
@@ -1888,10 +1888,56 @@
         }
       }
     },
+    "/api/v1/import/inspect": {
+      "post": {
+        "tags": [
+          "Excel & CSV Data Import"
+        ],
+        "summary": "Inspect Import",
+        "operationId": "inspect_import_api_v1_import_inspect_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_inspect_import_api_v1_import_inspect_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportInspectResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/import/preview": {
       "post": {
         "tags": [
-          "CSV Data Import"
+          "Excel & CSV Data Import"
         ],
         "summary": "Preview Import",
         "operationId": "preview_import_api_v1_import_preview_post",
@@ -1937,7 +1983,7 @@
     "/api/v1/import/batches": {
       "get": {
         "tags": [
-          "CSV Data Import"
+          "Excel & CSV Data Import"
         ],
         "summary": "List Import Batches",
         "operationId": "list_import_batches_api_v1_import_batches_get",
@@ -1965,7 +2011,7 @@
       },
       "post": {
         "tags": [
-          "CSV Data Import"
+          "Excel & CSV Data Import"
         ],
         "summary": "Confirm Or Fetch Batch",
         "operationId": "confirm_or_fetch_batch_api_v1_import_batches_post",
@@ -2011,7 +2057,7 @@
     "/api/v1/import/batches/{batch_id}": {
       "get": {
         "tags": [
-          "CSV Data Import"
+          "Excel & CSV Data Import"
         ],
         "summary": "Get Import Batch",
         "operationId": "get_import_batch_api_v1_import_batches__batch_id__get",
@@ -2058,7 +2104,7 @@
     "/api/v1/import/batches/{batch_id}/commit": {
       "post": {
         "tags": [
-          "CSV Data Import"
+          "Excel & CSV Data Import"
         ],
         "summary": "Commit Batch",
         "operationId": "commit_batch_api_v1_import_batches__batch_id__commit_post",
@@ -2105,7 +2151,7 @@
     "/api/v1/import/batches/{batch_id}/errors": {
       "get": {
         "tags": [
-          "CSV Data Import"
+          "Excel & CSV Data Import"
         ],
         "summary": "Get Batch Errors",
         "operationId": "get_batch_errors_api_v1_import_batches__batch_id__errors_get",
@@ -3890,16 +3936,54 @@
         ],
         "title": "AnalyticsOverviewResponse"
       },
+      "Body_inspect_import_api_v1_import_inspect_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_inspect_import_api_v1_import_inspect_post"
+      },
       "Body_preview_import_api_v1_import_preview_post": {
         "properties": {
           "dataset_type": {
             "type": "string",
-            "title": "Dataset Type"
+            "title": "Dataset Type",
+            "default": "auto"
           },
           "import_mode": {
             "type": "string",
             "title": "Import Mode",
             "default": "append"
+          },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          },
+          "column_mapping": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column Mapping"
           },
           "file": {
             "type": "string",
@@ -3910,7 +3994,6 @@
         },
         "type": "object",
         "required": [
-          "dataset_type",
           "file"
         ],
         "title": "Body_preview_import_api_v1_import_preview_post"
@@ -5803,6 +5886,11 @@
             "type": "string",
             "title": "Status"
           },
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows",
+            "default": 0
+          },
           "created_count": {
             "type": "integer",
             "title": "Created Count"
@@ -5814,6 +5902,11 @@
           "skipped_count": {
             "type": "integer",
             "title": "Skipped Count"
+          },
+          "error_rows": {
+            "type": "integer",
+            "title": "Error Rows",
+            "default": 0
           },
           "warning_count": {
             "type": "integer",
@@ -5852,6 +5945,48 @@
         ],
         "title": "ImportCommitResponse"
       },
+      "ImportInspectResponse": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "file_format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "xlsx"
+            ],
+            "title": "File Format"
+          },
+          "file_size_bytes": {
+            "type": "integer",
+            "title": "File Size Bytes"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/InspectedSheetInfo"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "file_format",
+          "file_size_bytes",
+          "sheets"
+        ],
+        "title": "ImportInspectResponse"
+      },
       "ImportPreviewResponse": {
         "properties": {
           "batch_id": {
@@ -5869,6 +6004,36 @@
           "filename": {
             "type": "string",
             "title": "Filename"
+          },
+          "file_format": {
+            "type": "string",
+            "title": "File Format",
+            "default": "csv"
+          },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          },
+          "available_sheets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Sheets"
+          },
+          "applied_mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Applied Mapping"
           },
           "status": {
             "type": "string",
@@ -6067,6 +6232,56 @@
           "dependency_order"
         ],
         "title": "ImportTemplateInfo"
+      },
+      "InspectedSheetInfo": {
+        "properties": {
+          "sheet_name": {
+            "type": "string",
+            "title": "Sheet Name"
+          },
+          "row_count": {
+            "type": "integer",
+            "title": "Row Count"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headers"
+          },
+          "suggested_dataset_type": {
+            "type": "string",
+            "title": "Suggested Dataset Type"
+          },
+          "suggested_mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Suggested Mapping"
+          },
+          "sample_rows": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sample Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sheet_name",
+          "row_count",
+          "headers",
+          "suggested_dataset_type",
+          "suggested_mapping",
+          "sample_rows"
+        ],
+        "title": "InspectedSheetInfo"
       },
       "InventoryMovementResponse": {
         "properties": {

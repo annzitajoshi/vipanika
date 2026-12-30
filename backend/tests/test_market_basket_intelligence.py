@@ -190,3 +190,25 @@ def test_market_basket_math_void_exclusion_insufficient_data_bundle_festival_cop
     assert cop["tool_calls"][0]["tool_name"] == "get_market_basket_insights"
     assert "Wayanad Tea 250g" in cop["answer"]
     assert "association" in cop["answer"].lower()
+
+    # Regression: asking for "Onam bundle" when Vishu is earlier in the calendar must match Onam, not Vishu
+    client.post(
+        "/api/v1/events",
+        headers=h,
+        json={
+            "name": "Vishu Festival",
+            "event_type": "festival",
+            "target_category": "all",
+            "start_date": "2026-04-12",
+            "end_date": "2026-04-16",
+            "expected_uplift": "0.40",
+        },
+    )
+    onam_cop = client.post(
+        "/api/v1/copilot/chat",
+        headers=h,
+        json={"question": "Build an Onam bundle"},
+    ).json()
+    assert onam_cop["refused"] is False
+    assert "onam" in onam_cop["answer"].lower()
+    assert "vishu" not in onam_cop["answer"].lower()

@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import math
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -208,7 +209,39 @@ def _parse_date_strict(raw: str) -> date:
     s = raw.strip()
     if "T" in s:
         s = s.split("T", 1)[0]
-    return date.fromisoformat(s)
+    try:
+        return date.fromisoformat(s)
+    except ValueError:
+        for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d", "%m/%d/%Y"):
+            try:
+                return datetime.strptime(s, fmt).date()
+            except ValueError:
+                continue
+        raise ValueError(f"Invalid date format '{raw}'. Expected YYYY-MM-DD.")
+
+
+def _parse_datetime_flexible(raw: str, tz_name: str) -> datetime:
+    s = raw.strip()
+    try:
+        return parse_iso_datetime(s, tz_name)
+    except ValueError:
+        for fmt in (
+            "%d/%m/%Y %H:%M:%S",
+            "%d/%m/%Y %H:%M",
+            "%d-%m-%Y %H:%M:%S",
+            "%d-%m-%Y %H:%M",
+            "%d/%m/%Y",
+            "%d-%m-%Y",
+            "%Y/%m/%d",
+        ):
+            try:
+                dt = datetime.strptime(s, fmt)
+                if "%H" not in fmt:
+                    dt = datetime(dt.year, dt.month, dt.day, 12, 0, 0)
+                return dt.replace(tzinfo=ZoneInfo(tz_name)).astimezone(timezone.utc)
+            except ValueError:
+                continue
+        raise ValueError(f"Invalid date/time format '{raw}'.")
 
 
 def _add_err(
@@ -232,37 +265,295 @@ def _add_err(
     )
 
 
-def _normalize_row(row: dict[Optional[str], Optional[str]]) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for k, v in row.items():
-        if k is None:
-            continue
-        clean_k = k.strip().lstrip("\ufeff").lower()
-        out[clean_k] = (v or "").strip()
-    return out
+COLUMN_ALIASES: dict[str, str] = {
+    "item_code": "sku",
+    "product_code": "sku",
+    "product_sku": "sku",
+    "item_sku": "sku",
+    "product_name": "name",
+    "item_name": "name",
+    "title": "name",
+    "category_name": "category",
+    "uom": "unit",
+    "purchase_price": "cost_price",
+    "cost": "cost_price",
+    "buy_price": "cost_price",
+    "price": "selling_price",
+    "mrp": "selling_price",
+    "sale_price": "selling_price",
+    "reorder_point": "reorder_level",
+    "min_stock": "reorder_level",
+    "lead_time": "lead_time_days",
+    "has_expiry": "expiry_tracked",
+    "customer_id": "customer_code",
+    "cust_code": "customer_code",
+    "customer_name": "display_name",
+    "full_name": "display_name",
+    "registered_at": "created_at",
+    "invoice_id": "sale_id",
+    "bill_id": "sale_id",
+    "bill_no": "sale_id",
+    "sale_date": "sold_at",
+    "bill_date": "sold_at",
+    "payment_method": "payment_mode",
+    "discount": "discount_total",
+    "tax": "tax_total",
+    "qty": "quantity",
+    "rate": "unit_price",
+    "cost_snapshot": "unit_cost_snapshot",
+    "po_id": "purchase_id",
+    "supplier_id": "supplier_code",
+    "purchase_date": "purchased_at",
+    "qty_received": "quantity_received",
+    "opening_qty": "opening_quantity",
+    "stock_qty": "opening_quantity",
+    "date": "occurred_at",
+    "expense_date": "occurred_at",
+    "description": "note",
+    "remarks": "note",
+    "event_name": "name",
+    "uplift": "uplift_assumption",
+    "expected_uplift": "uplift_assumption",
+}
 
 
-def _read_csv_bytes(content: bytes, filename: str) -> tuple[list[str], list[dict[str, str]]]:
+def _normalize_header(raw: Any) -> str:
+    s = str(raw or "").strip().lstrip("\ufeff").lower()
+    return s.replace(" ", "_").replace("-", "_")
+
+
+def _excel_cell_to_str(val: Any) -> str:
+    if val is None:
+        return ""
+    if isinstance(val, bool):
+        return "true" if val else "false"
+    if isinstance(val, datetime):
+        if val.hour == 0 and val.minute == 0 and val.second == 0:
+            return val.date().isoformat()
+        return val.replace(microsecond=0).isoformat()
+    if isinstance(val, date):
+        return val.isoformat()
+    if isinstance(val, int):
+        return str(val)
+    if isinstance(val, float):
+        if math.isnan(val) or math.isinf(val):
+            return ""
+        if val.is_integer():
+            return str(int(val))
+        return format(Decimal(str(val)), "f")
+    if isinstance(val, Decimal):
+        return format(val, "f")
+    return str(val).strip()
+
+
+def _validate_upload_basics(content: bytes, filename: str) -> str:
     settings = get_settings()
     if len(content) == 0:
-        raise ValidationAppError("Uploaded CSV file is empty.")
+        raise ValidationAppError("Uploaded file is empty.")
     if len(content) > settings.max_upload_bytes:
         raise ValidationAppError(
             f"Uploaded file exceeds maximum allowed size of {settings.max_upload_bytes} bytes."
         )
-    if not filename.lower().endswith(".csv"):
-        raise ValidationAppError("Only UTF-8 .csv files are supported for MVP import.")
+    low = filename.lower().strip()
+    if low.endswith(".csv"):
+        return "csv"
+    if low.endswith(".xlsx"):
+        if not content.startswith(b"PK"):
+            raise ValidationAppError("Invalid .xlsx file (corrupted or unsupported Excel format).")
+        return "xlsx"
+    raise ValidationAppError("Unsupported file type. Please upload a .xlsx (Excel) or .csv file.")
+
+
+def _read_csv_bytes(content: bytes, filename: str) -> tuple[list[str], list[dict[str, str]]]:
+    _validate_upload_basics(content, filename)
     try:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise ValidationAppError("File must be valid UTF-8 encoded CSV.") from exc
+        raise ValidationAppError("CSV file must be valid UTF-8 encoded.") from exc
 
     reader = csv.DictReader(io.StringIO(text))
     if not reader.fieldnames:
         raise ValidationAppError("CSV file is missing a header row.")
-    detected = [h.strip().lstrip("\ufeff").lower() for h in reader.fieldnames if h is not None]
-    rows = [_normalize_row(r) for r in reader if any((v or "").strip() for v in r.values())]
+    detected = [_normalize_header(h) for h in reader.fieldnames if h is not None and str(h).strip()]
+    rows = []
+    for r in reader:
+        norm = {_normalize_header(k): (v or "").strip() for k, v in r.items() if k is not None}
+        if any(val != "" for val in norm.values()):
+            rows.append(norm)
     return detected, rows
+
+
+def _read_xlsx_sheets(content: bytes) -> dict[str, tuple[list[str], list[dict[str, str]]]]:
+    import openpyxl
+
+    wb = None
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        sheets: dict[str, tuple[list[str], list[dict[str, str]]]] = {}
+        for sname in wb.sheetnames:
+            ws = wb[sname]
+            row_iter = ws.iter_rows(values_only=True)
+            header_raw = None
+            for candidate in row_iter:
+                if candidate and any(_excel_cell_to_str(c) != "" for c in candidate):
+                    header_raw = candidate
+                    break
+            if not header_raw:
+                continue
+
+            headers: list[str] = []
+            col_indices: list[int] = []
+            for idx, cell in enumerate(header_raw):
+                h = _normalize_header(cell)
+                if h:
+                    headers.append(h)
+                    col_indices.append(idx)
+            if not headers:
+                continue
+
+            parsed_rows: list[dict[str, str]] = []
+            for raw_row in row_iter:
+                row_dict: dict[str, str] = {}
+                has_data = False
+                for col_i, h in zip(col_indices, headers):
+                    val = _excel_cell_to_str(raw_row[col_i] if col_i < len(raw_row) else None)
+                    row_dict[h] = val
+                    if val != "":
+                        has_data = True
+                if has_data:
+                    parsed_rows.append(row_dict)
+
+            sheets[sname] = (headers, parsed_rows)
+        if not sheets:
+            raise ValidationAppError("Excel workbook contains no populated worksheets or headers.")
+        return sheets
+    except ValidationAppError:
+        raise
+    except Exception as exc:
+        raise ValidationAppError(f"Could not parse Excel (.xlsx) workbook: {exc}") from exc
+    finally:
+        if wb is not None:
+            wb.close()
+
+
+def _auto_map_columns(headers: list[str], dataset_type: str) -> dict[str, str]:
+    spec = TEMPLATES.get(dataset_type)
+    if spec is None:
+        return {}
+    allowed = set(spec.all_columns)
+    mapping: dict[str, str] = {}
+    used_targets: set[str] = set()
+    for h in headers:
+        if h in allowed and h not in used_targets:
+            mapping[h] = h
+            used_targets.add(h)
+    for h in headers:
+        if h in mapping:
+            continue
+        alias = COLUMN_ALIASES.get(h)
+        if alias and alias in allowed and alias not in used_targets:
+            mapping[h] = alias
+            used_targets.add(alias)
+    return mapping
+
+
+def _guess_dataset_type(headers: list[str], hint_name: str = "") -> str:
+    hint = _normalize_header(hint_name.rsplit(".", 1)[0])
+    for ds in TEMPLATES:
+        if ds == hint or ds in hint:
+            # Confirm at least 1 header overlap if hint matches
+            if set(headers) & set(TEMPLATES[ds].all_columns):
+                return ds
+
+    best_ds = "products"
+    best_score = -1.0
+    hset = set(headers)
+    for ds, spec in TEMPLATES.items():
+        mapped = _auto_map_columns(headers, ds)
+        matched_targets = set(mapped.values())
+        req_hits = len(matched_targets & set(spec.required_columns))
+        opt_hits = len(matched_targets & set(spec.optional_columns))
+        score = (req_hits * 3.0) + opt_hits
+        if ds == hint or ds in hint:
+            score += 2.0
+        if req_hits == len(spec.required_columns):
+            score += 5.0
+        if score > best_score:
+            best_score = score
+            best_ds = ds
+    return best_ds
+
+
+def _apply_column_mapping(
+    headers: list[str],
+    rows: list[dict[str, str]],
+    mapping: dict[str, str],
+) -> tuple[list[str], list[dict[str, str]]]:
+    if not mapping:
+        return headers, rows
+    norm_map = {_normalize_header(k): _normalize_header(v) for k, v in mapping.items() if v}
+    new_headers: list[str] = []
+    for h in headers:
+        target = norm_map.get(h, h)
+        if target not in new_headers:
+            new_headers.append(target)
+
+    mapped_rows: list[dict[str, str]] = []
+    for r in rows:
+        nr: dict[str, str] = {}
+        for k, v in r.items():
+            target = norm_map.get(k, k)
+            if target not in nr or (nr[target] == "" and v != ""):
+                nr[target] = v
+        mapped_rows.append(nr)
+    return new_headers, mapped_rows
+
+
+def inspect_import_file(content: bytes, filename: str) -> dict[str, Any]:
+    """Inspect a .xlsx or .csv file without writing to the database."""
+    fmt = _validate_upload_basics(content, filename)
+    warnings: list[str] = []
+    inspected_sheets: list[dict[str, Any]] = []
+
+    if fmt == "csv":
+        headers, rows = _read_csv_bytes(content, filename)
+        ds = _guess_dataset_type(headers, filename)
+        mapping = _auto_map_columns(headers, ds)
+        inspected_sheets.append(
+            {
+                "sheet_name": "CSV",
+                "row_count": len(rows),
+                "headers": headers,
+                "suggested_dataset_type": ds,
+                "suggested_mapping": mapping,
+                "sample_rows": rows[:5],
+            }
+        )
+    else:
+        sheets = _read_xlsx_sheets(content)
+        for sname, (headers, rows) in sheets.items():
+            if len(rows) == 0:
+                warnings.append(f"Worksheet '{sname}' has headers but 0 data rows.")
+            ds = _guess_dataset_type(headers, sname)
+            mapping = _auto_map_columns(headers, ds)
+            inspected_sheets.append(
+                {
+                    "sheet_name": sname,
+                    "row_count": len(rows),
+                    "headers": headers,
+                    "suggested_dataset_type": ds,
+                    "suggested_mapping": mapping,
+                    "sample_rows": rows[:5],
+                }
+            )
+
+    return {
+        "filename": filename,
+        "file_format": fmt,
+        "file_size_bytes": len(content),
+        "sheets": inspected_sheets,
+        "warnings": warnings,
+    }
 
 
 def preview_csv_import(
@@ -273,22 +564,46 @@ def preview_csv_import(
     filename: str,
     content: bytes,
     import_mode: str = "append",
+    sheet_name: Optional[str] = None,
+    column_mapping: Optional[dict[str, str]] = None,
     actor_user_id: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Parse, validate, stage (without writing business tables), and return preview + errors."""
+    """Unified preview & validation for both .csv and .xlsx files (writes only staging batch)."""
+    if import_mode not in {"initial", "append", "update"}:
+        raise ValidationAppError("import_mode must be one of: initial, append, update.")
+
+    fmt = _validate_upload_basics(content, filename)
+    available_sheets: list[str] = []
+    chosen_sheet: Optional[str] = None
+
+    if fmt == "csv":
+        raw_headers, raw_rows = _read_csv_bytes(content, filename)
+    else:
+        sheets = _read_xlsx_sheets(content)
+        available_sheets = list(sheets.keys())
+        chosen_sheet = sheet_name if (sheet_name and sheet_name in sheets) else available_sheets[0]
+        if sheet_name and sheet_name not in sheets:
+            raise ValidationAppError(
+                f"Worksheet '{sheet_name}' not found in workbook. Available: {available_sheets}"
+            )
+        raw_headers, raw_rows = sheets[chosen_sheet]
+
+    if dataset_type == "auto":
+        dataset_type = _guess_dataset_type(raw_headers, chosen_sheet or filename)
+
     spec = TEMPLATES.get(dataset_type)
     if spec is None:
         raise ValidationAppError(
             f"Unsupported dataset_type '{dataset_type}'.",
             details={"supported_types": list(TEMPLATES.keys())},
         )
-    if import_mode not in {"initial", "append", "update"}:
-        raise ValidationAppError("import_mode must be one of: initial, append, update.")
+
+    effective_mapping = column_mapping if column_mapping else _auto_map_columns(raw_headers, dataset_type)
+    detected, raw_rows = _apply_column_mapping(raw_headers, raw_rows, effective_mapping)
 
     business = db.get(Business, business_id)
     tz_name = business.timezone if business else "Asia/Kolkata"
 
-    detected, raw_rows = _read_csv_bytes(content, filename)
     missing_cols = [c for c in spec.required_columns if c not in detected]
     content_hash = hashlib.sha256(content).hexdigest()
 
@@ -327,7 +642,21 @@ def preview_csv_import(
         for e in errors:
             db.add(ImportRowError(batch_id=batch.id, **e))
         db.flush()
-        return _format_preview(batch, detected, missing_cols, raw_rows[:20], errors, warnings, 0, 0, 0)
+        return _format_preview(
+            batch,
+            detected,
+            missing_cols,
+            raw_rows[:20],
+            errors,
+            warnings,
+            0,
+            0,
+            0,
+            file_format=fmt,
+            sheet_name=chosen_sheet,
+            available_sheets=available_sheets,
+            applied_mapping=effective_mapping,
+        )
 
     # Preload reference lookups for the business
     existing_products = {
@@ -499,7 +828,7 @@ def preview_csv_import(
                     fail("customer_code", code, "duplicate_in_file", f"Duplicate customer_code '{code}'.")
                 if not row["display_name"]:
                     fail("display_name", row["display_name"], "required", "display_name cannot be blank.")
-                reg_at = parse_iso_datetime(row["created_at"], tz_name)
+                reg_at = _parse_datetime_flexible(row["created_at"], tz_name)
                 if not row_has_error:
                     seen_keys.add(code)
                     if code in existing_customers:
@@ -517,7 +846,7 @@ def preview_csv_import(
                     fail("sku", sku, "unknown_reference", f"Unknown SKU '{sku}'. Import products first.")
                 qty = to_qty(row["opening_quantity"])
                 cost = to_money(row["unit_cost"])
-                as_of = parse_iso_datetime(row["as_of_date"], tz_name)
+                as_of = _parse_datetime_flexible(row["as_of_date"], tz_name)
                 if qty < 0:
                     fail("opening_quantity", row["opening_quantity"], "range", "opening_quantity cannot be negative.")
                 if cost < 0:
@@ -542,7 +871,7 @@ def preview_csv_import(
                 st = row["status"].lower()
                 if st not in VALID_PURCHASE_STATUSES:
                     fail("status", row["status"], "invalid_enum", f"Invalid status '{st}'. Allowed: {sorted(VALID_PURCHASE_STATUSES)}.")
-                p_at = parse_iso_datetime(row["purchased_at"], tz_name)
+                p_at = _parse_datetime_flexible(row["purchased_at"], tz_name)
                 if row["supplier_code"] and row["supplier_code"] not in existing_suppliers:
                     warn("supplier_code", row["supplier_code"], "auto_create_supplier", f"Supplier '{row['supplier_code']}' will be auto-created on commit.")
                 if not row_has_error:
@@ -584,7 +913,7 @@ def preview_csv_import(
                     fail("sale_id", sid, "required", "sale_id cannot be blank.")
                 elif sid in seen_keys:
                     fail("sale_id", sid, "duplicate_in_file", f"Duplicate sale_id '{sid}'.")
-                sold_at = parse_iso_datetime(row["sold_at"], tz_name)
+                sold_at = _parse_datetime_flexible(row["sold_at"], tz_name)
                 pm = row["payment_mode"].lower()
                 st = row["status"].lower()
                 if pm not in VALID_PAYMENT_MODES:
@@ -656,7 +985,7 @@ def preview_csv_import(
                     fail("quantity_delta", row["quantity_delta"], "range", "quantity_delta cannot be zero.")
                 if not row["reason"]:
                     fail("reason", row["reason"], "required", "Adjustment reason cannot be blank.")
-                occ = parse_iso_datetime(row["occurred_at"], tz_name)
+                occ = _parse_datetime_flexible(row["occurred_at"], tz_name)
                 if not row_has_error:
                     seen_keys.add(aid)
                     if aid in existing_adj_ext:
@@ -676,7 +1005,7 @@ def preview_csv_import(
                 if rem < 0:
                     fail("quantity_remaining", row["quantity_remaining"], "range", "quantity_remaining cannot be negative.")
                 cost = to_money(row["unit_cost"])
-                recv_at = parse_iso_datetime(row["received_at"], tz_name)
+                recv_at = _parse_datetime_flexible(row["received_at"], tz_name)
                 exp_date = _parse_date_strict(row["expiry_date"]).isoformat() if row["expiry_date"] else None
                 if not row_has_error:
                     would_create += 1
@@ -706,7 +1035,7 @@ def preview_csv_import(
                 amt = to_money(row["amount"])
                 if amt <= 0:
                     fail("amount", row["amount"], "range", "Payment amount must be positive.")
-                paid_at = parse_iso_datetime(row["paid_at"], tz_name)
+                paid_at = _parse_datetime_flexible(row["paid_at"], tz_name)
                 if not row_has_error:
                     seen_keys.add(pay_id)
                     if pay_id in existing_credit_ext:
@@ -726,7 +1055,7 @@ def preview_csv_import(
                 amt = to_money(row["amount"])
                 if amt <= 0:
                     fail("amount", row["amount"], "range", "Expense amount must be positive.")
-                occ = parse_iso_datetime(row["occurred_at"], tz_name)
+                occ = _parse_datetime_flexible(row["occurred_at"], tz_name)
                 if not row_has_error:
                     seen_keys.add(eid)
                     if eid in existing_expenses:
@@ -802,6 +1131,10 @@ def preview_csv_import(
         would_create,
         would_update,
         would_skip,
+        file_format=fmt,
+        sheet_name=chosen_sheet,
+        available_sheets=available_sheets,
+        applied_mapping=effective_mapping,
     )
 
 
@@ -815,6 +1148,11 @@ def _format_preview(
     would_create: int,
     would_update: int,
     would_skip: int,
+    *,
+    file_format: str = "csv",
+    sheet_name: Optional[str] = None,
+    available_sheets: Optional[list[str]] = None,
+    applied_mapping: Optional[dict[str, str]] = None,
 ) -> dict[str, Any]:
     err_models = [
         {
@@ -833,6 +1171,10 @@ def _format_preview(
         "dataset_type": batch.dataset_type,
         "import_mode": batch.import_mode,
         "filename": batch.filename,
+        "file_format": file_format,
+        "sheet_name": sheet_name,
+        "available_sheets": available_sheets or [],
+        "applied_mapping": applied_mapping or {},
         "status": batch.status,
         "detected_columns": detected,
         "missing_required_columns": missing_cols,
@@ -1481,9 +1823,11 @@ def commit_import_batch(
         "batch_id": batch.id,
         "dataset_type": batch.dataset_type,
         "status": batch.status,
+        "total_rows": batch.total_rows,
         "created_count": created,
         "updated_count": updated,
         "skipped_count": skipped,
+        "error_rows": batch.error_rows,
         "warning_count": warning_count,
         "message": msg,
         "forecasts_marked_stale": True,
